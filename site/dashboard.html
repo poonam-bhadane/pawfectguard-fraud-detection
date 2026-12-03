@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard | PawfectGuard</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="dashboard.html">
+<div id="nav"></div>
+
+<section style="padding-bottom:16px">
+  <div class="wrap">
+    <div class="eyebrow">Dashboard</div>
+    <h1 style="font-size:2.4rem">Replay a year of signups</h1>
+    <p class="lead">74,000 synthetic signups over about 11 months, 24,000 of them from four resellers. Press play to watch the check work through them in order.</p>
+    <div class="controls">
+      <button class="btn small" id="play">Play</button>
+      <button class="btn small ghost" id="reset">Restart</button>
+      <label class="small muted">Speed
+        <select id="speed"><option value="1">Slow</option><option value="2" selected>Normal</option><option value="5">Fast</option></select>
+      </label>
+      <input type="range" id="scrub" min="0" max="0" value="0" aria-label="Day">
+      <b id="dateLabel" style="min-width:110px;text-align:right"></b>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="grid g4">
+      <div class="card stat"><div class="num" id="k-acc">0</div><div class="lbl">reseller accounts attempted</div></div>
+      <div class="card stat"><div class="num amber" id="k-disc">0</div><div class="lbl">of them got the 10% discount</div></div>
+      <div class="card stat"><div class="num green" id="k-saved">0</div><div class="lbl">discount cost avoided (assumed)</div></div>
+      <div class="card stat"><div class="num teal" id="k-gen">0</div><div class="lbl">genuine customers who got the discount</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <h2>Fake accounts versus discounts given</h2>
+    <p class="muted">Grey: reseller accounts created so far. Red: how many of them got the discount. A flat red line means the check is working.</p>
+    <svg id="chart1" class="chart" viewBox="0 0 900 300" role="img" aria-label="Cumulative reseller accounts and discounts given"></svg>
+    <div class="legend"><span><i style="background:#9aa3b2"></i>Reseller accounts attempted</span><span><i style="background:var(--red)"></i>Reseller accounts that got the discount</span></div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>What happened to reseller signups, per day</h2>
+    <svg id="chart2" class="chart" viewBox="0 0 900 260" role="img" aria-label="Daily outcomes for reseller signups"></svg>
+    <div class="legend"><span><i style="background:var(--red)"></i>Blocked</span><span><i style="background:var(--amber)"></i>Account created, discount withheld</span><span><i style="background:var(--green)"></i>Got the discount (missed)</span></div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <h2>The four rings</h2>
+    <p class="muted">Each ring uses a different trick. This table shows the full year, not the replay position.</p>
+    <div class="grid g2" id="rings"></div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap grid g2" style="align-items:start">
+    <div>
+      <h2>Cost to genuine customers</h2>
+      <p class="muted">The price of catching resellers is some genuine people lose the discount. This is the number to watch.</p>
+      <div class="card" id="genuine"></div>
+    </div>
+    <div>
+      <h2>Money story</h2>
+      <p class="muted" id="money-note"></p>
+      <div class="card" id="money"></div>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <h2>Review queue (sample)</h2>
+    <p class="muted">Signups that were flagged but not clearly fraud. Each shows why. The last column is the truth in the synthetic data, which a real shop would not have.</p>
+    <div class="card" style="overflow:auto"><table id="queue"><thead><tr><th>Signup</th><th>Email</th><th class="r">Score</th><th>Decision</th><th>Reasons</th><th>Truth</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
+<footer><div class="wrap">All data is synthetic. Money figures use an assumed average order of &euro;30.</div></footer>
+
+<script src="assets/nav.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var NS = "http://www.w3.org/2000/svg";
+  var D, cumAcc, cumDisc, cumSaved, cumGen, N, day = 0, timer = null;
+
+  fetch("data/dashboard.json").then(function (r) { return r.json(); }).then(function (d) {
+    D = d; N = d.series.days.length;
+    var s = d.series, acc = 0, disc = 0, gen = 0;
+    cumAcc = []; cumDisc = []; cumGen = [];
+    for (var i = 0; i < N; i++) {
+      acc += s.r[0][i] + s.r[1][i] + s.r[2][i];
+      disc += s.r[0][i];
+      gen += s.g[0][i];
+      cumAcc.push(acc); cumDisc.push(disc); cumGen.push(gen);
+    }
+    $("scrub").max = N - 1;
+    day = N - 1;                      // start on the finished picture; Play replays from day 0
+    $("play").textContent = "Replay";
+    staticParts(); draw();
+  });
+
+  function el(name, attrs, parent) {
+    var e = document.createElementNS(NS, name);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  var PAD = { l: 56, r: 12, t: 12, b: 28 };
+
+  function axes(svg, w, h, maxY, labelsX) {
+    svg.innerHTML = "";
+    var ticks = 4;
+    for (var i = 0; i <= ticks; i++) {
+      var y = PAD.t + (h - PAD.t - PAD.b) * (1 - i / ticks);
+      el("line", { x1: PAD.l, x2: w - PAD.r, y1: y, y2: y, stroke: "#e6dfd3" }, svg);
+      var t = el("text", { x: PAD.l - 8, y: y + 4, "text-anchor": "end", "font-size": 12, fill: "#5b6577" }, svg);
+      t.textContent = fmt.n(Math.round(maxY * i / ticks));
+    }
+    labelsX.forEach(function (l) {
+      var x = PAD.l + (w - PAD.l - PAD.r) * l[0];
+      var t = el("text", { x: x, y: h - 8, "text-anchor": "middle", "font-size": 12, fill: "#5b6577" }, svg);
+      t.textContent = l[1];
+    });
+  }
+  function monthLabels() {
+    var out = [], seen = {};
+    D.series.days.forEach(function (dt, i) {
+      var m = dt.slice(0, 7);
+      if (!seen[m] && dt.slice(8) <= "03") { seen[m] = 1; out.push([i / (N - 1), dt.slice(5, 7) + "/" + dt.slice(2, 4)]); }
+    });
+    return out.filter(function (_, i) { return i % 2 === 0; });
+  }
+
+  function drawLine(svg, w, h, data, maxY, color, upto) {
+    var pts = [];
+    for (var i = 0; i <= upto; i++) {
+      var x = PAD.l + (w - PAD.l - PAD.r) * i / (N - 1);
+      var y = PAD.t + (h - PAD.t - PAD.b) * (1 - data[i] / maxY);
+      pts.push(x.toFixed(1) + "," + y.toFixed(1));
+    }
+    el("polyline", { points: pts.join(" "), fill: "none", stroke: color, "stroke-width": 2.5, "stroke-linejoin": "round" }, svg);
+  }
+
+  function chart1() {
+    var svg = $("chart1"), w = 900, h = 300, maxY = cumAcc[N - 1];
+    axes(svg, w, h, maxY, monthLabels());
+    drawLine(svg, w, h, cumAcc, maxY, "#9aa3b2", day);
+    drawLine(svg, w, h, cumDisc, maxY, "#c2342b", day);
+    var x = PAD.l + (w - PAD.l - PAD.r) * day / (N - 1);
+    el("line", { x1: x, x2: x, y1: PAD.t, y2: h - PAD.b, stroke: "#1c2434", "stroke-dasharray": "3 3", opacity: .4 }, svg);
+  }
+
+  function chart2() {
+    var svg = $("chart2"), w = 900, h = 260, r = D.series.r, maxY = 0;
+    for (var i = 0; i < N; i++) maxY = Math.max(maxY, r[0][i] + r[1][i] + r[2][i]);
+    maxY = Math.ceil(maxY / 10) * 10;
+    axes(svg, w, h, maxY, monthLabels());
+    var bw = Math.max(1, (w - PAD.l - PAD.r) / N - 0.6), colors = ["#1f8a4c", "#d97706", "#c2342b"];
+    for (var d = 0; d <= day; d++) {
+      var x = PAD.l + (w - PAD.l - PAD.r) * d / (N - 1) - bw / 2, base = h - PAD.b;
+      [0, 1, 2].forEach(function (k) {
+        var v = r[k][d]; if (!v) return;
+        var bh = (h - PAD.t - PAD.b) * v / maxY;
+        el("rect", { x: x, y: base - bh, width: bw, height: bh, fill: colors[k] }, svg);
+        base -= bh;
+      });
+    }
+  }
+
+  function kpis() {
+    var acc = cumAcc[day], disc = cumDisc[day], per = D.assumptions.discount_per_account_eur;
+    $("k-acc").textContent = fmt.n(acc);
+    $("k-disc").textContent = fmt.n(disc);
+    $("k-saved").textContent = fmt.eur((acc - disc) * per);
+    $("k-gen").textContent = fmt.n(cumGen[day]);
+    $("dateLabel").textContent = D.series.days[day];
+    $("scrub").value = day;
+  }
+
+  function draw() { kpis(); chart1(); chart2(); }
+
+  function tick() {
+    var step = Number($("speed").value);
+    day = Math.min(N - 1, day + step);
+    draw();
+    if (day >= N - 1) stop();
+  }
+  function stop() { clearInterval(timer); timer = null; $("play").textContent = day >= N - 1 ? "Replay" : "Play"; }
+  $("play").onclick = function () {
+    if (timer) { stop(); return; }
+    if (day >= N - 1) day = 0;
+    $("play").textContent = "Pause";
+    timer = setInterval(tick, 90);
+  };
+  $("reset").onclick = function () { stop(); day = 0; $("play").textContent = "Play"; draw(); };
+  $("scrub").oninput = function () { day = Number(this.value); if (timer) stop(); draw(); };
+
+  function bar(parts) {
+    var tot = parts.reduce(function (a, p) { return a + p[0]; }, 0) || 1;
+    return '<div class="bar">' + parts.map(function (p) { return '<i style="width:' + (100 * p[0] / tot) + '%;background:' + p[1] + '"></i>'; }).join("") + "</div>";
+  }
+
+  function staticParts() {
+    var ringsHtml = D.rings.map(function (r) {
+      var reasons = r.top_reasons.map(function (x) { return "<li>" + esc(x[0]) + " <span class='muted'>(" + fmt.n(x[1]) + ")</span></li>"; }).join("");
+      return '<div class="card"><h3>' + esc(r.ring) + ": " + esc(r.name) + "</h3><p class='small'>" + esc(r.tactic) + "</p>" +
+        "<p class='small'><span class='chip'>" + esc(r.example) + "</span></p>" +
+        bar([[r.block, "#c2342b"], [r.review, "#d97706"], [r.got_discount, "#1f8a4c"]]) +
+        "<p class='small' style='margin-top:8px'><b>" + fmt.n(r.accounts) + "</b> accounts. Blocked " + fmt.n(r.block) + ", discount withheld " + fmt.n(r.review) +
+        ", <b>got discount " + fmt.n(r.got_discount) + "</b>.</p>" +
+        "<p class='small muted'>Seen from " + esc(r.first_signup) + ". " + fmt.n(r.distinct_devices) + " devices, " + fmt.n(r.distinct_ips) + " IPs, " + fmt.n(r.distinct_addresses) + " addresses.</p>" +
+        "<p class='small muted' style='margin-bottom:2px'>Evidence used most:</p><ul class='small' style='margin:0 0 0 18px;padding:0'>" + reasons + "</ul></div>";
+    }).join("");
+    $("rings").innerHTML = ringsHtml;
+
+    var g = D.genuine;
+    $("genuine").innerHTML = bar([[g.got_discount, "#1f8a4c"], [g.review, "#d97706"], [g.block, "#c2342b"]]) +
+      "<table style='margin-top:12px'><tr><td>Got the discount</td><td class='r'><b>" + fmt.n(g.got_discount) + "</b></td></tr>" +
+      "<tr><td>Account created, discount withheld</td><td class='r'>" + fmt.n(g.review) + "</td></tr>" +
+      "<tr><td>Signup blocked</td><td class='r'>" + fmt.n(g.block) + "</td></tr>" +
+      "<tr><td>Share of genuine customers affected</td><td class='r'><b>" + fmt.pct(g.lost_discount_pct) + "</b></td></tr>" +
+      "<tr><td>of which: household already at the 4-account cap</td><td class='r'>" + fmt.n(g.lost_to_household_cap) + "</td></tr></table>" +
+      "<p class='small muted' style='margin-top:10px'>The rest share a device or phone with others. A shop would review these by hand.</p>";
+
+    var r = D.reseller, a = D.assumptions;
+    $("money-note").textContent = "Assumption: every fake account places one order of " + fmt.eur(a.order_value_eur) + " and gets " + a.discount_pct + "% off.";
+    $("money").innerHTML = "<table><tr><td>Discount cost with no check</td><td class='r'>" + fmt.eur(r.cost_without_check_eur) + "</td></tr>" +
+      "<tr><td>Discount cost with the check</td><td class='r'>" + fmt.eur(r.cost_with_check_eur) + "</td></tr>" +
+      "<tr><td><b>Avoided</b></td><td class='r'><b>" + fmt.eur(r.saved_eur) + "</b></td></tr></table>" +
+      "<p class='small muted' style='margin-top:10px'>Genuine customers who lose the discount cost the shop nothing extra, but may be unhappy. The review queue is where a person decides.</p>";
+
+    var tb = document.querySelector("#queue tbody");
+    D.queue.slice(0, 25).forEach(function (q) {
+      var tr = document.createElement("tr");
+      [q.id, q.email, String(q.score), q.action, q.reasons.join("; "), q.truth].forEach(function (v, i) {
+        var td = document.createElement("td");
+        if (i === 2) td.className = "r";
+        if (i === 3) { var b = document.createElement("span"); b.className = "badge " + v; b.textContent = v; td.appendChild(b); }
+        else td.textContent = v;
+        if (i === 4) td.className = "small";
+        tr.appendChild(td);
+      });
+      tb.appendChild(tr);
+    });
+  }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+})();
+</script>
+</body>
+</html>

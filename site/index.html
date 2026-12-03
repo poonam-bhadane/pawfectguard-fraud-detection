@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PawfectGuard: stopping first-order discount abuse</title>
+<meta name="description" content="A fraud-detection prototype that stops resellers from abusing a pet food shop's first-order discount at signup. Synthetic data.">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="index.html">
+<div id="nav"></div>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+    <div class="eyebrow">Fraud prevention case study</div>
+    <h1>4 resellers. 24,000 fake accounts. <em>One 10% discount.</em></h1>
+    <p class="lead">A pet food shop gives new customers 10% off their first order. Four resellers noticed. This project detects the fake accounts at signup, before they can claim the discount, without punishing real families.</p>
+    <div class="actions">
+      <a class="btn" href="try.html">Try the signup check</a>
+      <a class="btn ghost" href="dashboard.html">See the dashboard</a>
+    </div>
+    <p class="small muted" style="margin-top:18px">All customers, emails, devices and addresses on this site are synthetic. No real data was used.</p>
+    </div>
+    <svg class="dog" viewBox="0 0 260 260" role="img" aria-label="Drawing of a cute puppy with a green collar holding a magnifying glass">
+      <ellipse cx="130" cy="241" rx="74" ry="10" fill="#e6dfd3"/>
+      <path d="M180 214 Q226 208 222 160" stroke="#d9a566" stroke-width="15" fill="none" stroke-linecap="round"/>
+      <ellipse cx="73" cy="104" rx="24" ry="42" fill="#b9824a" transform="rotate(18 73 104)"/>
+      <ellipse cx="187" cy="104" rx="24" ry="42" fill="#b9824a" transform="rotate(-18 187 104)"/>
+      <ellipse cx="130" cy="196" rx="54" ry="46" fill="#f3d3a2"/>
+      <ellipse cx="130" cy="206" rx="31" ry="31" fill="#fff6e6"/>
+      <ellipse cx="102" cy="234" rx="19" ry="11" fill="#fff6e6" stroke="#f3d3a2" stroke-width="3"/>
+      <ellipse cx="158" cy="234" rx="19" ry="11" fill="#fff6e6" stroke="#f3d3a2" stroke-width="3"/>
+      <ellipse cx="130" cy="108" rx="68" ry="60" fill="#f3d3a2"/>
+      <ellipse cx="130" cy="132" rx="31" ry="23" fill="#fff6e6"/>
+      <circle cx="100" cy="112" r="12" fill="#1c2434"/><circle cx="104" cy="107" r="4.8" fill="#fff"/><circle cx="97" cy="117" r="2" fill="#fff"/>
+      <circle cx="160" cy="112" r="12" fill="#1c2434"/><circle cx="164" cy="107" r="4.8" fill="#fff"/><circle cx="157" cy="117" r="2" fill="#fff"/>
+      <ellipse cx="82" cy="131" rx="11" ry="6.5" fill="#f58fa0" opacity=".55"/>
+      <ellipse cx="178" cy="131" rx="11" ry="6.5" fill="#f58fa0" opacity=".55"/>
+      <path d="M120 122 Q130 115 140 122 Q138 131 130 132 Q122 131 120 122 Z" fill="#1c2434"/>
+      <ellipse cx="126" cy="121" rx="3.2" ry="1.8" fill="#fff" opacity=".55"/>
+      <path d="M130 132 L130 138" stroke="#1c2434" stroke-width="3" stroke-linecap="round"/>
+      <path d="M117 140 Q123.5 148 130 138 Q136.5 148 143 140" stroke="#1c2434" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M124 144 Q130 158 136 144 Z" fill="#f58fa0"/>
+      <path d="M91 158 Q130 178 169 158" stroke="#1f8a4c" stroke-width="10" fill="none" stroke-linecap="round"/>
+      <circle cx="130" cy="176" r="9" fill="#f5b82e" stroke="#d99a12" stroke-width="2"/>
+      <g fill="#1f8a4c" transform="translate(130 176) scale(.3) translate(-16 -16)"><ellipse cx="16" cy="21" rx="8" ry="6.5"/><ellipse cx="6.5" cy="13" rx="3" ry="4"/><ellipse cx="12.5" cy="7.5" rx="3" ry="4.2"/><ellipse cx="19.5" cy="7.5" rx="3" ry="4.2"/><ellipse cx="25.5" cy="13" rx="3" ry="4"/></g>
+      <line x1="172" y1="196" x2="156" y2="216" stroke="#1f8a4c" stroke-width="9" stroke-linecap="round"/>
+      <circle cx="192" cy="170" r="27" fill="#d9f0ec" fill-opacity=".75" stroke="#1f8a4c" stroke-width="7"/>
+      <path d="M176 160 Q182 152 192 151" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".9"/>
+      <text x="192" y="180" text-anchor="middle" font-family="-apple-system, Helvetica, Arial" font-size="28" font-weight="700" fill="#0f766e">@</text>
+      <ellipse cx="164" cy="210" rx="12" ry="9.5" fill="#fff6e6" stroke="#f3d3a2" stroke-width="3" transform="rotate(-30 164 210)"/>
+    </svg>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <div class="grid g4" id="stats">
+      <div class="card stat"><div class="num red" id="s-exposure">...</div><div class="lbl">discount cost if nothing is done (assumed)</div></div>
+      <div class="card stat"><div class="num teal" id="s-caught">...</div><div class="lbl">of reseller accounts flagged</div></div>
+      <div class="card stat"><div class="num amber" id="s-got">...</div><div class="lbl">reseller accounts still got the discount</div></div>
+      <div class="card stat"><div class="num green" id="s-gen">...</div><div class="lbl">genuine customers blocked</div></div>
+    </div>
+    <p class="small muted" style="margin-top:12px" id="s-note"></p>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap grid g2" style="align-items:start">
+    <div>
+      <div class="eyebrow">The problem</div>
+      <h2>One person, thousands of "new customers"</h2>
+      <p>The shop's rule is simple: a new account gets 10% off the first order. The resellers create an account, order, and repeat. To the shop each one looks like a different new customer.</p>
+      <p>The first account is a real email. Every next account is the same address with a small change. Gmail ignores dots and anything after a <code>+</code>, so all of these land in the same inbox:</p>
+    </div>
+    <div class="card">
+      <h3>Same person, different "customers"</h3>
+      <div>
+        <span class="chip ok">poonam@gmail.com</span>
+        <span class="chip bad">poonam+1@gmail.com</span>
+        <span class="chip bad">poonam+2@gmail.com</span>
+        <span class="chip bad">poonam1@gmail.com</span>
+        <span class="chip bad">p.oonam2@gmail.com</span>
+        <span class="chip bad">poo.nam47@gmail.com</span>
+      </div>
+      <p class="small muted" style="margin-top:12px">Green: the original account. Red: aliases created to get the discount again.</p>
+      <p class="small">A plain "is this email already registered?" check misses all of these, because each string is different.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="eyebrow">The approach</div>
+    <h2>Check every signup before the account exists</h2>
+    <p class="lead" style="margin-bottom:26px">Three steps run in under a second when someone clicks "Create account".</p>
+    <div class="grid g3 steps">
+      <div class="card"><h3>Normalise</h3><p>Reduce the email to a stable key: lowercase, remove Gmail dots, drop <code>+tags</code> and trailing digits. Do the same for delivery address and phone.</p></div>
+      <div class="card"><h3>Link</h3><p>Look up how many existing accounts share that email key, device, IP, delivery address and phone number. One match is weak. Several are strong.</p></div>
+      <div class="card"><h3>Score and decide</h3><p>Add up the evidence. Clear fraud is blocked. Doubtful cases get an account but no discount. Everyone else is welcomed as normal.</p></div>
+    </div>
+    <div class="callout teal" style="margin-top:26px">
+      <b>Fairness rule:</b> the discount is per account, but up to 4 accounts per household (same delivery address) can each get it. Big families are not punished. A reseller reusing one address is capped at 4.
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <div class="eyebrow">Where it sits</div>
+    <h2>The check runs at signup and again when the discount is applied</h2>
+    <svg viewBox="0 0 900 150" class="chart" role="img" aria-label="Customer journey with the fraud check at signup">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6577"/></marker></defs>
+      <g font-family="-apple-system, Helvetica, Arial" font-size="14" text-anchor="middle">
+        <rect x="10" y="30" width="150" height="60" rx="12" fill="#fff" stroke="#e6dfd3"/><text x="85" y="66">Visit shop</text>
+        <rect x="200" y="30" width="150" height="60" rx="12" fill="#d9f0ec" stroke="#0f766e" stroke-width="2"/><text x="275" y="58" font-weight="700">Create account</text><text x="275" y="76" font-size="12" fill="#0f766e">check runs here</text>
+        <rect x="390" y="30" width="150" height="60" rx="12" fill="#fff" stroke="#e6dfd3"/><text x="465" y="66">Add to basket</text>
+        <rect x="580" y="30" width="150" height="60" rx="12" fill="#fdf0d5" stroke="#d97706" stroke-width="2"/><text x="655" y="58" font-weight="700">Apply 10% off</text><text x="655" y="76" font-size="12" fill="#d97706">household cap checked</text>
+        <rect x="770" y="30" width="120" height="60" rx="12" fill="#fff" stroke="#e6dfd3"/><text x="830" y="66">Checkout</text>
+      </g>
+      <g stroke="#5b6577" stroke-width="1.5" marker-end="url(#ar)">
+        <line x1="160" y1="60" x2="198" y2="60"/><line x1="350" y1="60" x2="388" y2="60"/>
+        <line x1="540" y1="60" x2="578" y2="60"/><line x1="730" y1="60" x2="768" y2="60"/>
+      </g>
+      <text x="275" y="125" text-anchor="middle" font-family="-apple-system, Helvetica, Arial" font-size="13" fill="#5b6577">allow / review / block</text>
+      <text x="655" y="125" text-anchor="middle" font-family="-apple-system, Helvetica, Arial" font-size="13" fill="#5b6577">discount given or withheld</text>
+    </svg>
+  </div>
+</section>
+
+<section>
+  <div class="wrap narrow">
+    <div class="eyebrow">What this does not do</div>
+    <h2>Honest limits</h2>
+    <ul>
+      <li>The data is synthetic, and I wrote both the data generator and the scoring rules. The numbers show the method works. They do not forecast real resellers.</li>
+      <li>The first accounts of each reseller get through. A pattern needs a few accounts before it can be seen.</li>
+      <li>A reseller who changes email, device, IP, phone and address on every single account would not be caught by these signals.</li>
+      <li>A commercial tool such as Ravelin brings a network of patterns across many merchants. This prototype only sees one shop.</li>
+    </ul>
+    <p style="margin-top:22px"><a class="btn" href="how-it-works.html">How it works, costs and trade-offs</a></p>
+  </div>
+</section>
+
+<footer><div class="wrap">PawfectGuard is a portfolio prototype built with Python, AWS Lambda, API Gateway and DynamoDB. Synthetic data only.</div></footer>
+
+<script src="assets/nav.js"></script>
+<script>
+fetch("data/dashboard.json").then(function (r) { return r.json(); }).then(function (d) {
+  var r = d.reseller, g = d.genuine;
+  document.getElementById("s-exposure").textContent = fmt.eur(r.cost_without_check_eur);
+  document.getElementById("s-caught").textContent = fmt.pct(100 * (r.accounts - r.got_discount) / r.accounts);
+  document.getElementById("s-got").textContent = fmt.n(r.got_discount);
+  document.getElementById("s-gen").textContent = fmt.n(g.block) + " of " + fmt.n(g.accounts);
+  document.getElementById("s-note").textContent = "Assumption: each fake account places one order of " + fmt.eur(d.assumptions.order_value_eur) +
+    ", so each missed discount costs " + fmt.eur(d.assumptions.discount_per_account_eur) + ". " + fmt.pct(g.lost_discount_pct) +
+    " of genuine customers lose the discount (" + fmt.n(g.lost_to_household_cap) + " of them because their household already used the 4-account cap).";
+});
+</script>
+</body>
+</html>

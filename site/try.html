@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Try the signup check | PawfectGuard</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="try.html">
+<div id="nav"></div>
+
+<section style="padding-bottom:24px">
+  <div class="wrap">
+    <div class="eyebrow">Try it</div>
+    <h1 style="font-size:2.4rem">Create an account, see what the shop sees</h1>
+    <p class="lead">Pick a scenario or type your own values. The check compares your signup with a snapshot of the 74,000 synthetic accounts and returns a decision.</p>
+  </div>
+</section>
+
+<section style="padding-top:8px">
+  <div class="wrap grid g2" style="align-items:start">
+    <div class="card">
+      <h3>Scenarios</h3>
+      <div class="presets" id="presets"></div>
+      <p class="small muted" id="preset-desc" style="min-height:2.6em"></p>
+      <form class="form" id="form" autocomplete="off">
+        <label for="email">Email</label>
+        <input id="email" name="email" placeholder="poonam+7@gmail.com">
+        <div class="row">
+          <div><label for="address">Delivery address</label><input id="address" name="address" placeholder="Hauptstrasse 5"></div>
+          <div><label for="postcode">Postcode</label><input id="postcode" name="postcode" placeholder="10115"></div>
+        </div>
+        <label for="phone">Phone (optional)</label>
+        <input id="phone" name="phone" placeholder="+49 151 1234567">
+        <div class="row">
+          <div><label for="device">Device ID (collected by the site, blank = new device)</label><input id="device" name="device" placeholder="dev-..."></div>
+          <div><label for="ip">IP address</label><input id="ip" name="ip" placeholder="203.0.113.7"></div>
+        </div>
+        <div style="margin-top:18px"><button class="btn" type="submit">Create account</button></div>
+      </form>
+    </div>
+
+    <div class="card result" id="result">
+      <div class="muted" id="empty">Choose a scenario and press <b>Create account</b>.</div>
+      <div id="out" hidden>
+        <span class="badge note" id="decision-badge"></span>
+        <div class="verdict" id="verdict"></div>
+        <div class="muted" id="discount-line"></div>
+        <div class="meter"><i id="meter-fill"></i><span class="tick" style="left:40%"></span><span class="tick" style="left:70%"></span></div>
+        <div class="small muted" style="display:flex;justify-content:space-between"><span>0</span><span>40 review</span><span>70 block</span><span>100</span></div>
+        <h3 style="margin-top:18px">Why</h3>
+        <ul class="reasons" id="reasons"></ul>
+        <div class="small muted" id="keyline"></div>
+        <div class="engine" id="engine"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap narrow">
+    <h2>Things to try</h2>
+    <ul>
+      <li>Take the "+tag alias" scenario and change the email to <code>someone.new@gmail.com</code>. The email evidence disappears, but the device, IP, phone and address still link it to the ring.</li>
+      <li>Take the "hidden behind a new name" scenario. Nothing about the person looks suspicious except the delivery address.</li>
+      <li>In the family scenarios the address is shared on purpose. The 3rd family member gets the discount. The 5th does not.</li>
+      <li>Type <code>katzenfutter99@gmail.com</code> with every other field empty. The email alone puts the signup in review, but it takes more evidence to block.</li>
+      <li>Type <code>anna12@gmail.com</code> with every other field empty. It matches 33 existing accounts, because many real people are "anna" plus a number, yet it is allowed. A shared email key alone, without a burst or other links, is weak evidence.</li>
+    </ul>
+    <p class="small muted">The snapshot is read-only. Nothing you type is stored.</p>
+  </div>
+</section>
+
+<footer><div class="wrap">Synthetic data only. Decisions come from the same scoring rules as the Python and AWS versions.</div></footer>
+
+<script src="assets/nav.js"></script>
+<script src="assets/config.js"></script>
+<script src="assets/engine.js"></script>
+<script>
+(function () {
+  var state = null, presets = [], cfg = window.SITE_CONFIG || {};
+  var $ = function (id) { return document.getElementById(id); };
+  var fields = ["email", "address", "postcode", "phone", "device", "ip"];
+
+  Promise.all([fetch("data/demo_state.json").then(function (r) { return r.json(); }),
+               fetch("data/presets.json").then(function (r) { return r.json(); })]).then(function (res) {
+    state = res[0]; presets = res[1];
+    var box = $("presets");
+    presets.forEach(function (p, i) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "preset"; b.textContent = p.label;
+      b.onclick = function () { pick(i); };
+      box.appendChild(b);
+    });
+    pick(1);
+  });
+
+  function pick(i) {
+    var p = presets[i];
+    fields.forEach(function (f) { $(f).value = p[f] || ""; });
+    $("preset-desc").textContent = p.description;
+    Array.prototype.forEach.call($("presets").children, function (b, j) { b.classList.toggle("on", i === j); });
+  }
+
+  function read() {
+    var o = {}; fields.forEach(function (f) { o[f] = $(f).value; }); return o;
+  }
+
+  function callApi(input) {
+    if (!cfg.API_URL) return Promise.reject(new Error("no api configured"));
+    var ctl = new AbortController();
+    var t = setTimeout(function () { ctl.abort(); }, cfg.API_TIMEOUT_MS || 4000);
+    return fetch(cfg.API_URL, { method: "POST", headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify(input), signal: ctl.signal })
+      .then(function (r) { clearTimeout(t); if (!r.ok) throw new Error("api " + r.status); return r.json(); })
+      .then(function (d) { d.engine = "live"; return d; });
+  }
+
+  function run(input) {
+    return callApi(input).catch(function (err) {
+      var d = Engine.checkSignup(state, input);
+      d.engine = cfg.API_URL ? "fallback" : "browser";
+      return { score: d.score, action: d.action, withhold_discount: d.withholdDiscount, reasons: d.reasons,
+               email_key: d.emailKey, engine: d.engine };
+    });
+  }
+
+  $("form").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var t0 = performance.now();
+    run(read()).then(function (d) { show(d, Math.round(performance.now() - t0)); });
+  });
+
+  function show(d, ms) {
+    $("empty").hidden = true; $("out").hidden = false;
+    var label = { allow: "Account created", review: "Account created, discount withheld", block: "Signup blocked" }[d.action];
+    var b = $("decision-badge"); b.className = "badge " + d.action; b.textContent = d.action.toUpperCase() + " \u00b7 score " + d.score;
+    $("verdict").textContent = label;
+    $("discount-line").textContent = d.action === "block" ? "No account, no discount."
+      : (d.withhold_discount ? "The 10% first-order discount is not applied." : "The 10% first-order discount is applied.");
+    var fill = $("meter-fill");
+    fill.style.width = d.score + "%";
+    fill.style.background = d.action === "block" ? "var(--red)" : (d.action === "review" ? "var(--amber)" : "var(--green)");
+    var ul = $("reasons"); ul.innerHTML = "";
+    var rs = d.reasons.length ? d.reasons : ["No link to any existing account"];
+    rs.forEach(function (r) { var li = document.createElement("li"); li.textContent = r; if (!d.reasons.length) li.className = "none"; ul.appendChild(li); });
+    $("keyline").textContent = "Email is matched as: " + (d.email_key || Engine.normalizeEmail($("email").value).key);
+    var e = $("engine");
+    if (d.engine === "live") e.innerHTML = '<span class="dot live"></span>Answered by the live AWS API (API Gateway, Lambda, DynamoDB) in ' + ms + ' ms.';
+    else if (d.engine === "fallback") e.innerHTML = '<span class="dot"></span>The live AWS API is switched off or unavailable, so the browser engine answered. Same rules, same result.';
+    else e.innerHTML = '<span class="dot"></span>Answered by the in-browser engine (JavaScript port of the Python rules).';
+  }
+})();
+</script>
+</body>
+</html>

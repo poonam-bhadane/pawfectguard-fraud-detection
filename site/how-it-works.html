@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How it works | PawfectGuard</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="how-it-works.html">
+<div id="nav"></div>
+
+<section style="padding-bottom:20px">
+  <div class="wrap narrow">
+    <div class="eyebrow">How it works</div>
+    <h1 style="font-size:2.4rem">The rules, the architecture and the cost controls</h1>
+    <p class="lead">Everything here is built to be small, cheap and explainable. Every decision comes with reasons a support person can read.</p>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <h2>1. Turning messy input into matching keys</h2>
+    <div class="grid g3">
+      <div class="card"><h3>Email</h3>
+        <p class="small">Lowercase. Gmail: remove dots, treat <code>googlemail.com</code> as <code>gmail.com</code>. Drop everything after <code>+</code>. Strip trailing digits, except birth-year endings such as <code>anna1990</code>, which are common for real people.</p>
+        <span class="chip">poonam+1@gmail.com</span> &rarr; <span class="chip ok">poonam@gmail.com</span><br>
+        <span class="chip">p.oonam2@gmail.com</span> &rarr; <span class="chip ok">poonam@gmail.com</span><br>
+        <span class="chip">anna1990@web.de</span> &rarr; <span class="chip ok">anna1990@web.de</span></div>
+      <div class="card"><h3>Delivery address</h3>
+        <p class="small">Lowercase, remove flat and unit numbers, unify "strasse", "street" and "str.", remove punctuation, add the postcode. This is the household key.</p>
+        <span class="chip">Hauptstrasse 5 Apt 3</span> &rarr; <span class="chip ok">hauptstr 5|10115</span></div>
+      <div class="card"><h3>Phone</h3>
+        <p class="small">Digits only, remove the country code and leading zeros, so <code>+49 151 123</code> and <code>0151 123</code> match.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>2. The evidence and its weight</h2>
+    <p class="muted">Two groups of signals. A shared email key alone is weak, because many real people are "anna12". Shared device, address and phone can lead to a withheld discount, but not to a block, because that is what a large household looks like.</p>
+    <div class="card" style="overflow:auto">
+      <table>
+        <thead><tr><th>Signal</th><th>Condition</th><th class="r">Points</th><th>Group</th></tr></thead>
+        <tbody>
+          <tr><td>Email key already used</td><td>1-4 / 5 or more accounts</td><td class="r">+10 / +20</td><td>Email and burst</td></tr>
+          <tr><td>Alias uses a +tag</td><td>when the key already exists</td><td class="r">+10</td><td>Email and burst</td></tr>
+          <tr><td>Aliases of one email in 24 hours</td><td>2-4 / 5 or more</td><td class="r">+25 / +40</td><td>Email and burst</td></tr>
+          <tr><td>Signups from one IP in 1 hour</td><td>5-19 / 20 or more</td><td class="r">+25 / +35</td><td>Email and burst</td></tr>
+          <tr><td>IP seen on many accounts</td><td>50 or more</td><td class="r">+10</td><td>Email and burst</td></tr>
+          <tr><td>Device already used</td><td>1-3 / 4 or more accounts</td><td class="r">+15 / +40</td><td>Household</td></tr>
+          <tr><td>Delivery address already used</td><td>5 or more accounts</td><td class="r">+40</td><td>Household</td></tr>
+          <tr><td>Phone already used</td><td>1-3 / 4 or more accounts</td><td class="r">+15 / +35</td><td>Household</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="grid g3" style="margin-top:18px">
+      <div class="card stat"><div class="num green">0-39</div><div class="lbl"><b>Allow.</b> Account created, discount applied.</div></div>
+      <div class="card stat"><div class="num amber">40-69</div><div class="lbl"><b>Review.</b> Account created, discount withheld.</div></div>
+      <div class="card stat"><div class="num red">70+</div><div class="lbl"><b>Block.</b> No account. Household signals alone are capped at 60.</div></div>
+    </div>
+    <div class="callout teal">
+      <b>Household cap.</b> Separate from the score: once 4 accounts at one delivery address have received the discount, the next ones do not. A family of four is fully served. A reseller reusing one address gets 4 discounts, not 4,000.
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <h2>3. Architecture</h2>
+    <div class="flow">
+      <div class="node"><b>Signup form</b>shop website</div><div class="arrow">&rarr;</div>
+      <div class="node"><b>API Gateway</b>HTTP API, throttled</div><div class="arrow">&rarr;</div>
+      <div class="node"><b>Lambda</b>normalise, look up, score (Python)</div><div class="arrow">&rarr;</div>
+      <div class="node"><b>DynamoDB</b>counts per email key, device, IP, address, phone</div>
+    </div>
+    <p style="margin-top:16px">The same scoring function exists three times and is tested for identical results: Python (offline replay and Lambda) and JavaScript (this website). A parity test compares them on 5,000 real and 5,000 random cases.</p>
+    <div class="flow" style="margin-top:12px">
+      <div class="node"><b>Synthetic data</b>74,000 signups, 4 reseller rings</div><div class="arrow">&rarr;</div>
+      <div class="node"><b>Replay</b>signups in time order through the checker</div><div class="arrow">&rarr;</div>
+      <div class="node"><b>JSON export</b>dashboard data and demo snapshot</div><div class="arrow">&rarr;</div>
+      <div class="node"><b>This site</b>S3 and CloudFront, static</div>
+    </div>
+    <p class="small muted" style="margin-top:12px">The demo table is a read-only snapshot. Visitors' inputs are never stored. In a real shop the table would be updated on every account creation.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>4. Cost and the off switch</h2>
+    <p>Everything is serverless, so nothing costs money when nobody uses it. Estimated cost for light portfolio traffic: <b>about $0 to $5 per month</b>, based on AWS list prices for Lambda, API Gateway, DynamoDB on-demand and CloudFront. I check these estimates against the AWS billing console after deployment.</p>
+    <div class="grid g2">
+      <div class="card"><h3>Limits that cap spending</h3>
+        <ul class="small">
+          <li>API throttle: 2 requests per second, burst 5. If someone sent traffic at that limit all month, my estimate is roughly $10 to $15, mostly API Gateway and DynamoDB reads.</li>
+          <li>Excess requests are rejected, not queued. The page then uses its in-browser engine.</li>
+          <li>DynamoDB on-demand, tiny table (a few thousand rows).</li>
+          <li>Log retention 7 days.</li>
+          <li>No servers, no databases running when idle.</li>
+        </ul></div>
+      <div class="card"><h3>Switches</h3>
+        <ul class="small">
+          <li><b>Manual:</b> one command turns the live API off. The Try-it page then answers from the in-browser engine, with a notice.</li>
+          <li><b>Automatic:</b> an AWS budget alert at 80% of a monthly limit triggers a small function that does the same. AWS updates budget figures a few times a day, so the throttle is the real-time protection and the budget is the backstop.</li>
+          <li><b>Teardown:</b> one script deletes every resource this project created.</li>
+        </ul></div>
+    </div>
+    <div class="callout"><b>Why the site never breaks:</b> the live API is optional. If it is off, throttled or over budget, the page uses the JavaScript copy of the same rules.</div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <h2>5. Build or buy?</h2>
+    <div class="grid g2">
+      <div class="card"><h3>This prototype</h3>
+        <ul class="small">
+          <li>Low cost, full control, every rule readable.</li>
+          <li>Sees only this one shop.</li>
+          <li>Needs someone to tune thresholds and read the review queue.</li>
+        </ul></div>
+      <div class="card"><h3>A commercial tool such as Ravelin</h3>
+        <ul class="small">
+          <li>Links devices, emails and payment methods across a network of merchants. Registration and voucher checks are separate decision points.</li>
+          <li>Dashboard, case review and support included.</li>
+          <li>Quote-based pricing aimed at larger merchants. Enabling registration and voucher recommendations is a contract step.</li>
+        </ul></div>
+    </div>
+    <p class="small muted" style="margin-top:12px">A sensible path: run this prototype, measure the real abuse and false positives, then use the numbers to decide whether a commercial tool is worth its price.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap narrow">
+    <h2>6. Limits and what I would do next</h2>
+    <ul>
+      <li>Synthetic data and rules written by the same person. Real data would change the thresholds.</li>
+      <li>The first accounts of every ring get through.</li>
+      <li>A reseller who spreads accounts across many addresses gets 4 discounts per address. Next: flag addresses that reach the cap quickly.</li>
+      <li>No card or payment signal yet. A card fingerprint at checkout would be the strongest extra link.</li>
+      <li>Fuzzy name matching, a labelled dataset and a trained model, once real review decisions exist.</li>
+    </ul>
+  </div>
+</section>
+
+<footer><div class="wrap">PawfectGuard: portfolio prototype. Synthetic data only.</div></footer>
+<script src="assets/nav.js"></script>
+</body>
+</html>

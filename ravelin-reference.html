@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ravelin Reference Sheet</title>
+<style>
+  @page { size: A4; margin: 14mm; }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: #1a1a1a; font-size: 10.5pt; line-height: 1.4; max-width: 190mm; margin: 0 auto; padding: 8mm; }
+  h1 { font-size: 20pt; margin: 0 0 2px; color: #0b2a6b; }
+  .sub { color: #555; margin-bottom: 12px; }
+  h2 { font-size: 13pt; color: #0b2a6b; border-bottom: 2px solid #2b59c3; padding-bottom: 2px; margin: 16px 0 6px; }
+  p { margin: 4px 0; }
+  ul { margin: 4px 0 4px 18px; padding: 0; }
+  li { margin: 2px 0; }
+  table { border-collapse: collapse; width: 100%; margin: 6px 0; font-size: 9.5pt; }
+  th, td { border: 1px solid #bbb; padding: 4px 6px; text-align: left; vertical-align: top; }
+  th { background: #e8f0ff; }
+  .key { background: #fff6d6; }
+  .box { border: 1px solid #2b59c3; background: #f4f8ff; padding: 6px 10px; margin: 8px 0; }
+  .pagebreak { page-break-before: always; }
+  svg { width: 100%; height: auto; margin: 6px 0; }
+  ol { margin: 4px 0 4px 20px; padding: 0; }
+  tr, svg { page-break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<h1>Ravelin: Reference Sheet</h1>
+<div class="sub">Fraud and abuse prevention for online shops. Notes for the pet food reseller problem.</div>
+
+<h2>1. What Ravelin is</h2>
+<p>A paid fraud and abuse prevention platform for online merchants. Your site sends Ravelin events (signups, logins, orders, vouchers, refunds). Ravelin returns a recommendation: <b>allow, review or block</b>. It does not take payments or run your shop. Your own system enforces the decision.</p>
+
+<h2>2. What it protects against</h2>
+<ul>
+  <li><b>Multi-accounting and promo abuse:</b> many accounts to reuse a new-customer discount (your case).</li>
+  <li><b>Registration abuse:</b> fake or bulk accounts.</li>
+  <li><b>Account takeover:</b> a stranger logging in as a real customer.</li>
+  <li><b>Payment fraud and chargebacks:</b> stolen cards, false disputes.</li>
+  <li><b>Refund and policy abuse:</b> repeated "not received" claims.</li>
+</ul>
+
+<h2>3. How it works</h2>
+<table>
+  <tr><th style="width:28%">Part</th><th>What it does</th></tr>
+  <tr><td>Connect network graph</td><td>Links accounts through shared devices, emails, phones, cards and addresses. One account looks harmless. Fifty linked accounts are a ring.</td></tr>
+  <tr><td>Behaviour models</td><td>Looks at what an account does (signup, browsing, paying, voucher use), not who the person claims to be.</td></tr>
+  <tr><td>Rules engine</td><td>You write rules on the features Ravelin calculates. Rules can be tested before going live. At registration, recommendations come mainly from this rules engine.</td></tr>
+  <tr><td>Dashboard</td><td>Flagged customers, links between accounts, reasons for each decision, block and allow lists, manual review.</td></tr>
+  <tr><td>Device snippet</td><td>JavaScript on your site that collects device and browser signals.</td></tr>
+</table>
+
+<h2>4. Customer journey and Ravelin checkpoints</h2>
+<p>A <b>checkpoint</b> is a moment where your server asks Ravelin for a decision. Between checkpoints you send plain event data.</p>
+
+<svg viewBox="0 0 900 330" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#555"/>
+    </marker>
+  </defs>
+  <!-- journey boxes -->
+  <g font-size="12" text-anchor="middle">
+    <rect x="10"  y="20" width="100" height="56" rx="6" fill="#f2f2f2" stroke="#888"/>
+    <text x="60"  y="43" font-weight="bold">1. Visit site</text><text x="60" y="60" font-size="10">browse, no account</text>
+
+    <rect x="130" y="20" width="100" height="56" rx="6" fill="#fff6d6" stroke="#c9a400" stroke-width="2"/>
+    <text x="180" y="43" font-weight="bold">2. Register</text><text x="180" y="60" font-size="10">create account</text>
+
+    <rect x="250" y="20" width="100" height="56" rx="6" fill="#f2f2f2" stroke="#888"/>
+    <text x="300" y="43" font-weight="bold">3. Login</text><text x="300" y="60" font-size="10">return visits</text>
+
+    <rect x="370" y="20" width="100" height="56" rx="6" fill="#fff6d6" stroke="#c9a400" stroke-width="2"/>
+    <text x="420" y="43" font-weight="bold">4. Voucher</text><text x="420" y="60" font-size="10">discount applied</text>
+
+    <rect x="490" y="20" width="100" height="56" rx="6" fill="#f2f2f2" stroke="#888"/>
+    <text x="540" y="43" font-weight="bold">5. Checkout</text><text x="540" y="60" font-size="10">payment</text>
+
+    <rect x="610" y="20" width="100" height="56" rx="6" fill="#f2f2f2" stroke="#888"/>
+    <text x="660" y="43" font-weight="bold">6. Fulfilment</text><text x="660" y="60" font-size="10">dispatch, delivery</text>
+
+    <rect x="730" y="20" width="100" height="56" rx="6" fill="#f2f2f2" stroke="#888"/>
+    <text x="780" y="43" font-weight="bold">7. Refund</text><text x="780" y="60" font-size="10">claim or return</text>
+  </g>
+  <g stroke="#555" stroke-width="1.5" marker-end="url(#ar)">
+    <line x1="110" y1="48" x2="128" y2="48"/>
+    <line x1="230" y1="48" x2="248" y2="48"/>
+    <line x1="350" y1="48" x2="368" y2="48"/>
+    <line x1="470" y1="48" x2="488" y2="48"/>
+    <line x1="590" y1="48" x2="608" y2="48"/>
+    <line x1="710" y1="48" x2="728" y2="48"/>
+  </g>
+  <!-- repeat loop -->
+  <path d="M780 76 L780 100 L300 100 L300 80" fill="none" stroke="#555" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+  <text x="540" y="95" font-size="10" fill="#555" text-anchor="middle">8. Repeat order (back to login)</text>
+
+  <!-- ravelin checkpoint boxes -->
+  <g font-size="11" text-anchor="middle">
+    <rect x="115" y="140" width="130" height="62" rx="6" fill="#e8f0ff" stroke="#2b59c3" stroke-width="2"/>
+    <text x="180" y="159" font-weight="bold" fill="#0b2a6b">Registration</text>
+    <text x="180" y="175" font-size="10">allow / review / prevent</text>
+    <text x="180" y="190" font-size="10" font-weight="bold" fill="#a33">KEY STAGE</text>
+
+    <rect x="235" y="215" width="130" height="62" rx="6" fill="#e8f0ff" stroke="#2b59c3" stroke-width="2"/>
+    <text x="300" y="234" font-weight="bold" fill="#0b2a6b">Login</text>
+    <text x="300" y="250" font-size="10">account takeover check</text>
+
+    <rect x="355" y="140" width="130" height="62" rx="6" fill="#e8f0ff" stroke="#2b59c3" stroke-width="2"/>
+    <text x="420" y="159" font-weight="bold" fill="#0b2a6b">Voucher Assessment</text>
+    <text x="420" y="175" font-size="10">allow / prevent discount</text>
+    <text x="420" y="190" font-size="10" font-weight="bold" fill="#a33">KEY STAGE</text>
+
+    <rect x="475" y="215" width="130" height="62" rx="6" fill="#e8f0ff" stroke="#2b59c3" stroke-width="2"/>
+    <text x="540" y="234" font-weight="bold" fill="#0b2a6b">Checkout</text>
+    <text x="540" y="250" font-size="10">pre-auth and post-auth</text>
+    <text x="540" y="264" font-size="10">payment fraud + takeover</text>
+
+    <rect x="595" y="140" width="130" height="62" rx="6" fill="#f2f2f2" stroke="#888" stroke-dasharray="5 3"/>
+    <text x="660" y="159" font-weight="bold">No checkpoint</text>
+    <text x="660" y="175" font-size="10">send order and delivery</text>
+    <text x="660" y="189" font-size="10">data; hold or cancel</text>
+
+    <rect x="715" y="215" width="130" height="62" rx="6" fill="#e8f0ff" stroke="#2b59c3" stroke-width="2"/>
+    <text x="780" y="234" font-weight="bold" fill="#0b2a6b">Refund</text>
+    <text x="780" y="250" font-size="10">should we refund?</text>
+
+    <rect x="10" y="140" width="95" height="62" rx="6" fill="#f2f2f2" stroke="#888" stroke-dasharray="5 3"/>
+    <text x="57" y="159" font-weight="bold">No checkpoint</text>
+    <text x="57" y="175" font-size="10">JS snippet collects</text>
+    <text x="57" y="189" font-size="10">device signals</text>
+  </g>
+  <g stroke="#2b59c3" stroke-width="1.2">
+    <line x1="180" y1="76" x2="180" y2="140"/>
+    <line x1="300" y1="76" x2="300" y2="215"/>
+    <line x1="420" y1="76" x2="420" y2="140"/>
+    <line x1="540" y1="76" x2="540" y2="215"/>
+    <line x1="780" y1="76" x2="780" y2="215"/>
+  </g>
+  <g stroke="#888" stroke-width="1.2" stroke-dasharray="4 3">
+    <line x1="660" y1="76" x2="660" y2="140"/>
+    <line x1="60" y1="76" x2="60" y2="140"/>
+  </g>
+  <g font-size="10" fill="#555">
+    <rect x="10" y="300" width="14" height="10" fill="#e8f0ff" stroke="#2b59c3"/>
+    <text x="30" y="309">Ravelin checkpoint (decision)</text>
+    <rect x="220" y="300" width="14" height="10" fill="#f2f2f2" stroke="#888" stroke-dasharray="3 2"/>
+    <text x="240" y="309">No decision; data only</text>
+    <rect x="390" y="300" width="14" height="10" fill="#fff6d6" stroke="#c9a400"/>
+    <text x="410" y="309">Most important for the reseller problem</text>
+  </g>
+</svg>
+
+<table>
+  <tr><th>Stage</th><th>Ravelin question</th><th>For your resellers</th></tr>
+  <tr class="key"><td>2. Registration</td><td>Should this person be allowed to create an account?</td><td><b>Primary point.</b> Catches <i>poonam+1@</i> style signups and shared devices before the account exists.</td></tr>
+  <tr><td>3. Login</td><td>Is this really the account owner?</td><td>Takeover protection. Low priority for you.</td></tr>
+  <tr class="key"><td>4. Voucher</td><td>Should this account get this discount?</td><td><b>Second key point.</b> Can refuse the 10% even if the account got through registration.</td></tr>
+  <tr><td>5. Checkout</td><td>Is this payment fraudulent?</td><td>Catches the same card used across many accounts.</td></tr>
+  <tr><td>6. Fulfilment</td><td>No decision</td><td>Send delivery data and outcomes. Hold or cancel risky orders before dispatch.</td></tr>
+  <tr><td>7. Refund</td><td>Should we refund this customer?</td><td>Useful if resellers also abuse claims.</td></tr>
+</table>
+
+<div class="pagebreak"></div>
+
+<h2>5. Registration stage in detail (the most important)</h2>
+<ol>
+  <li>Visitor opens the signup page. The JS snippet starts collecting device signals.</li>
+  <li>Visitor submits the form. Your server sends the registration attempt to Ravelin (timestamp, email or username, app and platform, password or social login, optional name, phone, address).</li>
+  <li>Ravelin calculates features and applies your rules. It returns a recommendation.</li>
+  <li>Your server enforces it: create the account, block, or create it without the discount.</li>
+  <li>You report the outcome (success or failure and reason) so Ravelin stays accurate.</li>
+</ol>
+
+<table>
+  <tr><th style="width:18%">Signal</th><th style="width:40%">What Ravelin looks at</th><th>Reseller pattern caught</th></tr>
+  <tr><td>Device</td><td>Same device or browser behind many signups</td><td>One laptop creating hundreds of accounts</td></tr>
+  <tr><td>Email</td><td>Related or similar addresses</td><td>poonam1@, poonam2@, poonam+3@</td></tr>
+  <tr><td>Phone</td><td>Same or related number on several accounts</td><td>Reused verification number</td></tr>
+  <tr><td>IP / network</td><td>Many signups from one connection</td><td>Bulk creation from one place or proxy</td></tr>
+  <tr><td>Velocity</td><td>Registrations per time window</td><td>A burst of accounts in minutes</td></tr>
+  <tr><td>Linked accounts</td><td>Does this attempt connect to accounts with known abuse?</td><td>New account on a device with 30 earlier first-order discounts</td></tr>
+  <tr><td>Breached credentials</td><td>Password hashes checked against breach data (not stored)</td><td>Accounts built from stolen logins</td></tr>
+</table>
+
+<div class="box">
+<b>Example rule:</b> device linked to more than 3 accounts, or more than 5 signups per IP per hour, then <b>review or prevent</b>. Or allow the account but remove the first-order discount.
+</div>
+
+<h2>6. What to do at fulfilment</h2>
+<ul>
+  <li><b>Send data back:</b> delivery address, delivered, cancelled, returned. Shared delivery addresses are a strong link between accounts.</li>
+  <li><b>Hold</b> risky orders for manual review before dispatch.</li>
+  <li><b>Cancel and refund</b>, or remove the discount and ask for the difference (check your terms and conditions).</li>
+  <li><b>Block list</b> the account, device and address. Review all linked accounts with open orders.</li>
+  <li><b>Look back</b> over your existing 24,000 accounts to find and handle the linked ones.</li>
+</ul>
+
+<h2>7. Why a merchant picks Ravelin</h2>
+<ul>
+  <li>Network of patterns from many merchants, plus your own data.</li>
+  <li>You can see why a decision was made, which helps with support and false positives.</li>
+  <li>One platform for signup, promo, payment and refund abuse.</li>
+  <li>You choose the response: block, remove only the discount, or add verification.</li>
+</ul>
+
+<h2>8. Limits and cautions</h2>
+<ul>
+  <li>Priced by quote, aimed at mid-size and enterprise merchants. May be too costly for a small shop.</li>
+  <li>Registration and voucher recommendations are not on by default. Your account manager must enable them.</li>
+  <li>Quality depends on the data you send.</li>
+  <li>Start in monitor mode to avoid blocking genuine households that share a device or Wi-Fi.</li>
+  <li>A determined reseller using many devices, networks and phones can still get some accounts through. Use the voucher check and delivery data as a second layer.</li>
+  <li>Thresholds need tuning for your customers.</li>
+</ul>
+
+<h2>9. Questions to ask Ravelin in a demo</h2>
+<ul>
+  <li>Pricing for our volume. Is there a small-merchant or pilot option?</li>
+  <li>Which registration features are available for rules (email similarity, device links, velocity)?</li>
+  <li>Can email aliases (+tag, trailing digits, Gmail dots) be matched out of the box?</li>
+  <li>Can we back-test on our 24,000 existing accounts?</li>
+  <li>How long is monitor mode, and how are false positives reviewed?</li>
+  <li>How are voucher recommendations enabled and priced?</li>
+</ul>
+
+<h2>10. Suggested path</h2>
+<ol>
+  <li>Back-test: send historic accounts and see which clusters Ravelin finds.</li>
+  <li>Integrate Registration and Voucher Assessment in monitor mode.</li>
+  <li>Send order and delivery data.</li>
+  <li>Switch on enforcement for high-confidence rules, review the middle band.</li>
+  <li>Compare cost against the discount lost to the four resellers.</li>
+</ol>
+
+</body>
+</html>

@@ -1,0 +1,72 @@
+[
+ {
+  "label": "Genuine new customer",
+  "description": "Nothing in common with any existing account.",
+  "email": "lena.demo@gmail.com",
+  "device": "",
+  "ip": "",
+  "phone": "",
+  "address": "Demostrasse 1",
+  "postcode": "12345"
+ },
+ {
+  "label": "Reseller: +tag alias",
+  "description": "Ring R1 adds a number tag to the same email and reuses devices, IP and phone.",
+  "email": "poonam.b+9001@gmail.com",
+  "device": "dev-9068698ad29d",
+  "ip": "200.144.224.77",
+  "phone": "+49 151 4099713",
+  "address": "Mozartgasse 111",
+  "postcode": "50235"
+ },
+ {
+  "label": "Reseller: trailing digits",
+  "description": "Ring R2 appends random digits and rotates 40 devices.",
+  "email": "katzenfutter4821@gmail.com",
+  "device": "dev-ec8230d1da70",
+  "ip": "98.123.118.189",
+  "phone": "",
+  "address": "Gaertnergasse 31",
+  "postcode": "80554"
+ },
+ {
+  "label": "Reseller: Gmail dots",
+  "description": "Ring R3 inserts dots (Gmail ignores them) and adds digits.",
+  "email": "hund.ekuchen77@gmail.com",
+  "device": "dev-5e77c2286425",
+  "ip": "135.133.171.136",
+  "phone": "",
+  "address": "Birkenallee 140",
+  "postcode": "50225"
+ },
+ {
+  "label": "Reseller: hidden behind a new name",
+  "description": "Ring R4 uses a new name, device and IP. Only the delivery address repeats.",
+  "email": "ivan.rossi48213@web.de",
+  "device": "",
+  "ip": "",
+  "phone": "",
+  "address": "Bahnhofweg 47",
+  "postcode": "01073"
+ },
+ {
+  "label": "Family: 3rd member",
+  "description": "A third person at an address where 2 accounts already got the discount.",
+  "email": "oma.demo@web.de",
+  "device": "",
+  "ip": "",
+  "phone": "",
+  "address": "Fliederwegallee 19",
+  "postcode": "50767"
+ },
+ {
+  "label": "Family: 5th member",
+  "description": "The household cap: 4 accounts at this address already got the discount.",
+  "email": "cousin.demo@web.de",
+  "device": "",
+  "ip": "",
+  "phone": "",
+  "address": "Waldstrasse 82",
+  "postcode": "20003"
+ }
+]

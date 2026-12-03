@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About | PawfectGuard</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="about.html">
+<div id="nav"></div>
+
+<section style="padding-bottom:20px">
+  <div class="wrap narrow">
+    <div class="eyebrow">About this project</div>
+    <h1 style="font-size:2.4rem">A prototype of an enterprise fraud technique</h1>
+    <p class="lead">Enterprise platforms such as Ravelin stop signup and promotion abuse for large merchants. I built a small version of the same technique to show that I understand how it works, where it helps and where it stops.</p>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <h2>What Ravelin is, and where this project fits</h2>
+    <div class="grid g2">
+      <div class="card">
+        <h3>Ravelin</h3>
+        <p class="small">A commercial fraud and abuse prevention platform for online merchants. The shop sends events such as registrations, logins, vouchers, orders and refunds. Ravelin returns a recommendation at each decision point: allow, review or block.</p>
+        <p class="small">It links accounts through shared devices, emails and payment methods, and uses a rules engine and machine learning, with a dashboard for case review. It is built for merchants with large volumes and is sold by quote.</p>
+      </div>
+      <div class="card">
+        <h3>PawfectGuard</h3>
+        <p class="small">A prototype for one problem: resellers reusing a first-order discount through thousands of alias accounts. It applies the same ideas on a small scale: a check at signup, evidence linked across accounts, explainable rules and a review queue.</p>
+        <p class="small">It uses synthetic data, runs on a few cheap AWS services and has no machine learning. It shows the technique. It is not a replacement for an enterprise product.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Enterprise technique, prototype version</h2>
+    <p class="muted">Based on Ravelin's public documentation. The right column is what this project actually does.</p>
+    <div class="card" style="overflow:auto">
+      <table>
+        <thead><tr><th>Technique</th><th>At enterprise level</th><th>In this prototype</th></tr></thead>
+        <tbody>
+          <tr><td><b>Decision at registration</b></td><td>The shop asks for a recommendation before the account is created, then reports the outcome back.</td><td>A signup check returns allow, review or block with reasons. The outcome is not fed back yet.</td></tr>
+          <tr><td><b>Promotion check</b></td><td>A separate voucher checkpoint decides whether this account gets this discount.</td><td>The same response says whether the discount is withheld, including a household cap of 4 accounts per address.</td></tr>
+          <tr><td><b>Linking accounts</b></td><td>A graph of shared devices, emails, phones and payment methods, across a network of merchants.</td><td>Counts per shared email key, device, IP, address and phone, for one shop. No payment link.</td></tr>
+          <tr><td><b>Email intelligence</b></td><td>Related and similar addresses are detected as features.</td><td>Normalisation of Gmail dots, +tags and trailing digits into one key.</td></tr>
+          <tr><td><b>Rules you control</b></td><td>A rules engine on calculated features. Rules can be tested before they go live.</td><td>Weighted rules. "Testing before live" is the replay of 74,000 signups, with catch and false-positive rates.</td></tr>
+          <tr><td><b>Monitor before enforcing</b></td><td>Send data first and see what would have been blocked.</td><td>The dashboard replay is the same idea on historic data.</td></tr>
+          <tr><td><b>Machine learning</b></td><td>Models trained on behaviour across many merchants.</td><td>None. Rules only. A model needs real labelled outcomes, which I do not have.</td></tr>
+          <tr><td><b>Case review</b></td><td>A dashboard of flagged customers with the links and reasons.</td><td>A review queue sample with reasons and the synthetic ground truth.</td></tr>
+          <tr><td><b>Fairness and false positives</b></td><td>Tuned thresholds, manual review, customer-friendly responses.</td><td>The household cap, the review band that withholds the discount without blocking, and a reported false-positive rate.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout">
+      <b>What I am not claiming.</b> I have not used Ravelin. This comparison comes from its public documentation and product pages. PawfectGuard is not affiliated with or endorsed by Ravelin, and the prototype does not match its network or accuracy.
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap grid g2" style="align-items:start">
+    <div>
+      <h2>Why build it instead of buying it</h2>
+      <ul>
+        <li>To learn the technique by implementing it: normalisation, linking, scoring and trade-offs between catching fraud and annoying real customers.</li>
+        <li>To get real numbers for a business case. After measuring abuse and false positives on real data, a company can decide whether an enterprise price is worth it.</li>
+        <li>To keep cost near zero, with a visible off switch.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>What this shows</h2>
+      <ul>
+        <li>Understanding of fraud and abuse prevention concepts used by enterprise tools.</li>
+        <li>Data work: synthetic data with realistic traps, a replay evaluation, and honest metrics.</li>
+        <li>Cloud engineering: serverless AWS (API Gateway, Lambda, DynamoDB), cost controls and teardown.</li>
+        <li>Product thinking: a fairness rule for families, and plain limits on what the system cannot do.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap narrow">
+    <h2>Built with</h2>
+    <p>Python for the data generator, rules and replay. JavaScript for the website and a tested port of the rules. AWS API Gateway, Lambda and DynamoDB for the optional live API. S3 and CloudFront for hosting.</p>
+    <p class="small muted">All data on this site is synthetic. Ravelin is a trademark of its owner and is mentioned for comparison only.</p>
+    <p><a class="btn" href="how-it-works.html">See the rules and costs</a> <a class="btn ghost" href="try.html">Try it</a></p>
+  </div>
+</section>
+
+<footer><div class="wrap">PawfectGuard: portfolio prototype. Synthetic data only.</div></footer>
+<script src="assets/nav.js"></script>
+</body>
+</html>
